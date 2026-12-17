@@ -182,6 +182,105 @@ function addAssetCard(parent, project, asset) {
   parent.appendChild(card);
 }
 
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let value = '';
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const character = text[i];
+    if (character === '"' && (i === 0 || text[i - 1] !== '\\')) {
+      quoted = !quoted;
+    } else if (character === ',' && !quoted) {
+      row.push(value);
+      value = '';
+    } else if ((character === '\n' || character === '\r') && !quoted) {
+      if (character === '\r' && text[i + 1] === '\n') i++;
+      row.push(value);
+      if (row.some(cell => cell.trim())) rows.push(row);
+      row = [];
+      value = '';
+    } else {
+      value += character;
+    }
+  }
+  row.push(value);
+  if (row.some(cell => cell.trim())) rows.push(row);
+
+  const headers = rows.shift() || [];
+  return rows.map(cells => Object.fromEntries(headers.map((header, index) => [header, (cells[index] || '').trim()])));
+}
+
+function humanizePartName(filename) {
+  return filename
+    .replace(/\.glb$/i, '')
+    .replace(/^\d+_/, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, character => character.toUpperCase());
+}
+
+function renderIndividualParts(parent, project) {
+  if (!project.partsCsv) return;
+
+  const section = document.createElement('section');
+  section.className = 'detail-section';
+  addDetailText(section, 'h2', '', 'Individual parts');
+  addDetailText(section, 'p', 'detail-empty', 'Loading 115 individual CAD masters...');
+
+  fetch(project.partsCsv)
+    .then(response => {
+      if (!response.ok) throw new Error(`Could not load ${project.partsCsv}`);
+      return response.text();
+    })
+    .then(text => {
+      const records = parseCsv(text);
+      section.querySelector('.detail-empty').remove();
+
+      const grid = document.createElement('div');
+      grid.className = 'asset-grid';
+      records.forEach(record => {
+        const glbName = record.GLB;
+        if (!glbName) return;
+        const card = document.createElement('article');
+        card.className = 'asset-card';
+
+        const rawName = glbName.replace(/\.glb$/i, '').replace(/_/g, ' ');
+        addDetailText(card, 'h3', '', humanizePartName(glbName));
+
+        const stage = document.createElement('div');
+        stage.className = 'detail-stage asset-stage individual-part-stage';
+        card.appendChild(stage);
+
+        const glbUrl = `models/A40_GLB/A40_GLB/Parts/${glbName}`;
+        const stepName = glbName.replace(/\.glb$/i, '.step');
+        const stepUrl = `models/A40_GLB/A40_STEP/Parts/${stepName}`;
+        renderDownloads(card, {
+          downloads: [
+            { label: `${rawName} GLB`, url: glbUrl },
+            { label: `${rawName} STEP`, url: stepUrl }
+          ]
+        });
+        grid.appendChild(card);
+
+        const lazyLoad = new IntersectionObserver(entries => {
+          if (!entries[0].isIntersecting) return;
+          lazyLoad.disconnect();
+          const viewer = makeView(stage, { ...project, name: humanizePartName(glbName), model: glbUrl, kind: 'single' });
+          detailViewers.push(viewer);
+          attachModelInteraction(stage, viewer, stage, () => openModelLightbox(stage, viewer), true, true);
+        }, { rootMargin: '300px' });
+        lazyLoad.observe(stage);
+      });
+      section.appendChild(grid);
+    })
+    .catch(error => {
+      section.querySelector('.detail-empty').textContent = error.message;
+    });
+
+  parent.appendChild(section);
+}
+
 function openProjectDetails(project) {
   detailViewers.forEach(viewer => viewer.dispose());
   detailViewers.length = 0;
@@ -217,7 +316,7 @@ function openProjectDetails(project) {
   if (project.kind === 'assembly') {
     const partsSection = document.createElement('section');
     partsSection.className = 'detail-section';
-    addDetailText(partsSection, 'h2', '', 'Individual parts');
+    addDetailText(partsSection, 'h2', '', project.partsCsv ? 'Subassemblies' : 'Individual parts');
 
     if (project.parts && project.parts.length) {
       const parts = document.createElement('div');
@@ -229,6 +328,7 @@ function openProjectDetails(project) {
     }
 
     detailContent.appendChild(partsSection);
+    renderIndividualParts(detailContent, project);
   }
 
   go('project-detail', false);

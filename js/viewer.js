@@ -73,30 +73,75 @@ function makeView(el, p) {
           }
         });
 
-        if (p.kind === 'assembly' && componentContainer) {
-          const components = componentContainer.children.filter(containsMesh);
+        const isA40 = p.id === 'a40' || p.model.includes('/A40_GLB/');
+        let components = [];
+        if (p.kind === 'assembly' && isA40) {
+          importedModel.traverse(object => {
+            if (/^\d+_/.test(object.name) && containsMesh(object)) {
+              components.push(object);
+            }
+          });
+        } else if (p.kind === 'assembly' && componentContainer) {
+          components = componentContainer.children.filter(containsMesh);
+        }
+
+        if (p.kind === 'assembly' && components.length) {
+          const assemblyCenter = new THREE.Box3()
+            .setFromObject(importedModel)
+            .getCenter(new THREE.Vector3());
           components.forEach((component, index) => {
             component.userData.home = component.position.clone();
             component.userData.ex = new THREE.Vector3();
 
             const partBounds = new THREE.Box3().setFromObject(component);
             const partCenter = partBounds.getCenter(new THREE.Vector3());
-            const direction = partCenter.clone();
-            if (direction.lengthSq() < 1e-8) {
-              const angle = index * 2.399963;
-              direction.set(Math.cos(angle), .5, Math.sin(angle));
-            }
-            direction.normalize();
+            let direction = new THREE.Vector3();
+            let explodeDistance = .45;
 
-            const componentName = component.name.toLowerCase();
-            const explodeDistance =
-              componentName.includes('faceplate')
-                ? .95
-                : componentName.includes('nozzletop')
-                ? .8
-                : componentName.includes('nozzle')
-                  ? .3
-                  : .45;
+            if (isA40) {
+              const componentName = component.name.toLowerCase();
+              const isSidewaysKeyless = (
+                componentName.includes('setting_stem')
+                || componentName.includes('clutch_collar')
+                || componentName.includes('stem_collar')
+                || componentName.includes('stem_bushing')
+                || componentName.includes('selector_pivot')
+                || componentName.includes('setting_yoke')
+                || componentName.includes('pull_lever')
+                || componentName.includes('detent_leaf')
+                || componentName.includes('leaf_anchor')
+                || componentName.includes('crown')
+                || componentName.includes('stem_gasket')
+              );
+
+              if (isSidewaysKeyless) {
+                direction.set(1, 0, 0);
+                explodeDistance = componentName.includes('crown') ? 1.35 : .95;
+              } else {
+                const depthOffset = partCenter.z - assemblyCenter.z;
+                const side = depthOffset >= 0 ? 1 : -1;
+                direction.set(0, 0, side);
+
+                const stagger = components.length > 1
+                  ? index / (components.length - 1)
+                  : .5;
+                explodeDistance = .5 + stagger * 1.4;
+              }
+            } else {
+              let radialDirection = partCenter.clone().sub(assemblyCenter);
+              if (radialDirection.lengthSq() < 1e-8) {
+                const y = 1 - (2 * (index + .5)) / components.length;
+                const radius = Math.sqrt(Math.max(0, 1 - y * y));
+                const angle = index * 2.399963;
+                radialDirection.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+              }
+              direction.copy(radialDirection.normalize());
+              explodeDistance =
+              component.name.toLowerCase().includes('faceplate') ? .95
+                : component.name.toLowerCase().includes('nozzletop') ? .8
+                : component.name.toLowerCase().includes('nozzle') ? .3
+                : .45;
+            }
             const localCenter = component.parent.worldToLocal(partCenter.clone());
             const localTarget = component.parent.worldToLocal(
               partCenter.clone().addScaledVector(direction, explodeDistance)
@@ -119,9 +164,10 @@ function makeView(el, p) {
   } else {
     console.error(`Project "${p.name}" does not have a GLB model path.`);
   }
-  model.rotation.x = .3;
+  const isA40Project = p.id === 'a40' || p.model.includes('/A40_GLB/');
+  model.rotation.x = isA40Project ? 0 : .3;
   holder.add(model);
-  holder.rotation.y = .6;
+  holder.rotation.y = isA40Project ? 0 : .6;
   scene.add(holder);
 
   const v = {
@@ -304,7 +350,7 @@ function attachModelInteraction(stage, v, activeElement = stage, onActivate, ena
       }
     });
     v.holder.scale.setScalar(v.sc * v.zoom);
-    if (v.spin) v.holder.rotation.y += .012;
+    if (v.spin) v.holder.rotation.y += v.p.id === 'a40' ? .004 : .012;
 
     v.renderer.render(v.scene, v.cam);
   }

@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A40 Automatic · 3D viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;color:#193245;background:radial-gradient(ellipse at 48% 39%,#fffefa,#e9e6df);height:100dvh;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;justify-content:space-between;padding:16px 4vw;gap:12px}strong{font-size:clamp(18px,3.1vw,25px);letter-spacing:-.04em}small{font-size:11px;letter-spacing:.13em}main{flex:1;min-height:0;position:relative}canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}#status{position:absolute;top:46%;text-align:center;width:100%}nav{display:flex;gap:5px}button{cursor:pointer;color:inherit;font:inherit;background:none;border:1px solid #18314530;border-radius:32px;padding:10px 16px}button[aria-pressed=true]{background:#193245;color:white}span{font-size:13px}
+@media(max-width:720px){footer{flex-direction:column;gap:14px}button{font-size:13px;padding:9px 11px}small{font-size:9px}}@media(max-height:400px){header,footer{padding:4px 2vw}footer span,small{display:none}}
+</style></head>
+<body><header><strong>A40 Automatic</strong><small>40 MM &nbsp; / &nbsp; REV I</small></header>
+<main><canvas aria-label="3D automatic watch. Drag to rotate and scroll or pinch to zoom."></canvas><div id="status">Loading watch…</div></main>
+<footer><nav aria-label="Watch views"><button>Dial</button><button>Back</button><button>Movement</button><button>Train</button></nav><span>Drag to rotate · Scroll or pinch to zoom</span></footer><script src="viewer.min.js"></script></body></html>

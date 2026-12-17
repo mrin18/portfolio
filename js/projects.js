@@ -66,5 +66,59 @@ const PROJECTS = [
     text: 'An internal geometry for the IEC 711 coupler, used in headphone acoustic testing. The model explores the ear-canal shape at the heart of a standardised measurement setup.',
     downloads: [],
     model: 'models/IEC_711_Coupler_Main.glb'
-}
+  },
+  {
+    id: 'a40',
+    name: 'A40 Automatic Watch',
+    kind: 'assembly',
+    tag: 'Fusion 360, CAD',
+    text: 'A 40 mm automatic watch concept developed as a complete mechanical assembly. The revision includes the frame, going train, automatic winding system, display, keyless works, case, and individually modelled components.',
+    model: 'models/A40_GLB/A40_GLB/A40_Assembly.glb',
+    downloads: [
+      { label: 'A40 complete assembly STEP', url: 'models/A40_GLB/A40_STEP/A40_assembly.step' }
+    ],
+    partsCsv: 'models/A40_GLB/A40_GLB/Parts.csv',
+    parts: [
+      {
+        name: 'Frame',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Frame.glb'
+      },
+      {
+        name: 'Going train',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Going_train.glb'
+      },
+      {
+        name: 'Barrel',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Barrel.glb'
+      },
+      {
+        name: 'Automatic winding',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Automatic.glb'
+      },
+      {
+        name: 'Regulation',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Regulation.glb'
+      },
+      {
+        name: 'Retention',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Retention.glb'
+      },
+      {
+        name: 'Keyless works',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Keyless.glb'
+      },
+      {
+        name: 'Motion works',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Motion_works.glb'
+      },
+      {
+        name: 'Display',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Display.glb'
+      },
+      {
+        name: 'Case',
+        model: 'models/A40_GLB/A40_GLB/Subassemblies/Case.glb'
+      }
+    ]
+  }
 ];
