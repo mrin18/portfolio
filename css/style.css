@@ -484,6 +484,18 @@ h1, .center h2 {
   height: 100% !important;
   pointer-events: none;
 }
+.viewer-unavailable {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: 80%;
+  margin: 0;
+  color: var(--mute);
+  font-size: .9rem;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
 
 /* Title box at the bottom of each project screen */
 .cap {

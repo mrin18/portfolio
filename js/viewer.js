@@ -22,10 +22,9 @@ function isWithinModelRadius(el, event) {
 
 // Creates one 3D viewer inside the element el, showing project p
 function makeView(el, p) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let renderer = null;
   let pixelRatio = Math.min(devicePixelRatio, matchMedia('(max-width: 760px)').matches ? 1.5 : 2);
-  renderer.setPixelRatio(pixelRatio);
-  el.appendChild(renderer.domElement);
+  let unavailableMessage = null;
 
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(35, 1, .1, 60);
@@ -73,7 +72,7 @@ function makeView(el, p) {
           }
         });
 
-        const isA40 = p.id === 'a40' || p.model.includes('/A40_GLB/');
+        const isA40 = p.id === 'a40' || (p.model || '').includes('/A40_GLB/');
         let components = [];
         if (p.kind === 'assembly' && isA40) {
           importedModel.traverse(object => {
@@ -164,7 +163,7 @@ function makeView(el, p) {
   } else {
     console.error(`Project "${p.name}" does not have a GLB model path.`);
   }
-  const isA40Project = p.id === 'a40' || p.model.includes('/A40_GLB/');
+  const isA40Project = p.id === 'a40' || (p.model || '').includes('/A40_GLB/');
   model.rotation.x = isA40Project ? 0 : .3;
   holder.add(model);
   holder.rotation.y = isA40Project ? 0 : .6;
@@ -188,6 +187,7 @@ function makeView(el, p) {
 
   // Keep the drawing the right size when the window changes
   const fit = () => {
+    if (!renderer) return;
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
     const nextPixelRatio = Math.min(devicePixelRatio, matchMedia('(max-width: 760px)').matches ? 1.5 : 2);
@@ -199,12 +199,47 @@ function makeView(el, p) {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
   };
+  const createRenderer = () => {
+    if (renderer) return;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (error) {
+      console.error(`Could not create a WebGL viewer for "${p.name}":`, error);
+      if (!unavailableMessage) {
+        unavailableMessage = document.createElement('p');
+        unavailableMessage.className = 'viewer-unavailable';
+        unavailableMessage.textContent = '3D preview is temporarily unavailable.';
+        el.appendChild(unavailableMessage);
+      }
+      return;
+    }
+
+    unavailableMessage?.remove();
+    unavailableMessage = null;
+    v.renderer = renderer;
+    renderer.setPixelRatio(pixelRatio);
+    el.appendChild(renderer.domElement);
+    fit();
+  };
+  const releaseRenderer = () => {
+    if (!renderer) return;
+    const releasedRenderer = renderer;
+    renderer = null;
+    v.renderer = null;
+    releasedRenderer.forceContextLoss();
+    releasedRenderer.dispose();
+    releasedRenderer.domElement.remove();
+  };
   const resizeObserver = new ResizeObserver(fit);
   resizeObserver.observe(el);
 
   // Only animate viewers that are actually visible (saves battery)
   const visibilityObserver = new IntersectionObserver(
-    e => v.vis = e[0].intersectionRatio > .2,
+    e => {
+      v.vis = e[0].intersectionRatio > .2;
+      if (v.vis) createRenderer();
+      else releaseRenderer();
+    },
     { threshold: [0, .2, .6] }
   );
   visibilityObserver.observe(el);
@@ -213,8 +248,8 @@ function makeView(el, p) {
   v.dispose = () => {
     resizeObserver.disconnect();
     visibilityObserver.disconnect();
-    renderer.dispose();
-    renderer.domElement.remove();
+    releaseRenderer();
+    unavailableMessage?.remove();
     const index = views.indexOf(v);
     if (index !== -1) views.splice(index, 1);
   };
@@ -339,7 +374,7 @@ function attachModelInteraction(stage, v, activeElement = stage, onActivate, ena
 (function tick() {
   requestAnimationFrame(tick);
   for (const v of views) {
-    if (!v.vis) continue;
+    if (!v.vis || !v.renderer) continue;
 
     v.t += (v.target - v.t) * .08;     // ease the explode amount
     v.sc += (v.scT - v.sc) * .08;      // ease the size

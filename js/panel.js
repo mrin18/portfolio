@@ -257,7 +257,6 @@ function renderIndividualParts(parent, project) {
         const stepUrl = `models/A40_GLB/A40_STEP/Parts/${stepName}`;
         renderDownloads(card, {
           downloads: [
-            { label: `${rawName} GLB`, url: glbUrl },
             { label: `${rawName} STEP`, url: stepUrl }
           ]
         });
